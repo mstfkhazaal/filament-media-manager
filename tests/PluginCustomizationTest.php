@@ -81,6 +81,17 @@ it('can customize video thumbnails via plugin', function () {
     expect($plugin->getWithVideoThumbnails())->toBeTrue();
 });
 
+it('can configure external URL import limits', function () {
+    $plugin = MediaManagerPlugin::make()
+        ->maxUrlImports(25)
+        ->maxRemoteFileSizeInMb(10)
+        ->allowedRemoteMimeTypes(['image/png', 'application/pdf']);
+
+    expect($plugin->getMaxUrlImports())->toBe(25)
+        ->and($plugin->getMaxRemoteFileSizeInBytes())->toBe(10 * 1024 * 1024)
+        ->and($plugin->getAllowedRemoteMimeTypes())->toBe(['image/png', 'application/pdf']);
+});
+
 it('can configure tenant awareness', function () {
     $plugin = MediaManagerPlugin::make()
         ->tenantAware(

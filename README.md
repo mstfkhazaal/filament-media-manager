@@ -16,6 +16,7 @@ A comprehensive media manager plugin for Filament v4 and v5.
 - **Hierarchical Folder Navigation**: Browse and organize media using a powerful tree selection interface, thanks to `filament-select-tree`.
 - **Taggable media**: Add tags to your files for easier searching and filtering.
 - **Support for multiple disks**: Configure which disk to use for storage per field or globally.
+- **External URL imports**: Reference multiple public images or PDFs without copying them to your storage, then store any remote file locally later.
 
 ## Screenshots
 
@@ -297,6 +298,41 @@ TextEntry::make('resume')
 
 This method parses the stored HTML and resolves each image ID into a fresh URL on the fly, solving the "expired link" problem entirely.
 
+### Importing External URLs
+
+The **Import URLs** action accepts one direct public HTTP or HTTPS file URL per line. It creates
+normal `media_files` records for the URLs without downloading the file contents or adding
+anything to the configured storage disk.
+
+An imported file continues to use its remote URL for previews and public URLs. Use the
+**Store locally** action in the file details panel when you want to download that file into the
+configured Spatie Media Library disk. The media record keeps the same ID and relationships.
+
+Existing installations must publish and run the additive migration once:
+
+```bash
+php artisan vendor:publish --tag="media-manager-external-sources-migration"
+php artisan migrate
+```
+
+You may customize the import and download limits in the Panel Provider:
+
+```php
+MediaManagerPlugin::make()
+    ->maxUrlImports(100)
+    ->maxRemoteFileSizeInMb(100)
+    ->allowedRemoteMimeTypes([
+        'image/jpeg',
+        'image/png',
+        'image/gif',
+        'image/webp',
+        'application/pdf',
+    ])
+```
+
+Only direct file URLs are supported. A Google Drive sharing page or folder URL is not a direct
+file URL; importing an entire Drive folder requires Google Drive API integration and
+authentication as a separate feature.
 
 ### Plugin Customization
 

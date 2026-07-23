@@ -49,7 +49,10 @@
 .fi-media-item:hover .fi-media-item-file-image {
     @apply scale-105;
 }
-
+.dark .fi-media-grid-container > .fi-section,
+.dark .fi-media-grid-container > .fi-section > .fi-section-header {
+    background-color: transparent;
+}
 .fi-media-item-file-icon {
     @apply w-16 h-16 text-gray-400 transition-transform duration-300;
 }

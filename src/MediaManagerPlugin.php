@@ -39,6 +39,18 @@ class MediaManagerPlugin implements Plugin
 
     protected ?Closure $tenantResolver = null;
 
+    protected int|Closure $maxUrlImports = 100;
+
+    protected int|Closure $maxRemoteFileSizeInMb = 100;
+
+    protected array|Closure $allowedRemoteMimeTypes = [
+        'image/jpeg',
+        'image/png',
+        'image/gif',
+        'image/webp',
+        'application/pdf',
+    ];
+
     protected string|Closure|null $navigationGroup = null;
 
     protected string|Closure|null $navigationLabel = null;
@@ -205,6 +217,45 @@ class MediaManagerPlugin implements Plugin
         }
 
         throw new InvalidArgumentException('The media tenant resolver must return a model, backed enum, string, integer, or null.');
+    }
+
+    public function maxUrlImports(int|Closure $limit): static
+    {
+        $this->maxUrlImports = $limit;
+
+        return $this;
+    }
+
+    public function getMaxUrlImports(): int
+    {
+        return max(1, (int) $this->evaluate($this->maxUrlImports));
+    }
+
+    public function maxRemoteFileSizeInMb(int|Closure $size): static
+    {
+        $this->maxRemoteFileSizeInMb = $size;
+
+        return $this;
+    }
+
+    public function getMaxRemoteFileSizeInBytes(): int
+    {
+        return max(1, (int) $this->evaluate($this->maxRemoteFileSizeInMb)) * 1024 * 1024;
+    }
+
+    public function allowedRemoteMimeTypes(array|Closure $mimeTypes): static
+    {
+        $this->allowedRemoteMimeTypes = $mimeTypes;
+
+        return $this;
+    }
+
+    public function getAllowedRemoteMimeTypes(): array
+    {
+        return array_values(array_filter(
+            $this->evaluate($this->allowedRemoteMimeTypes),
+            fn (mixed $mimeType): bool => is_string($mimeType) && $mimeType !== '',
+        ));
     }
 
     public function navigationGroup(string|Closure|null $group): static

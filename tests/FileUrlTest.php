@@ -132,3 +132,13 @@ it('returns null when the file has no media', function () {
 
     expect($file->getUrl())->toBeNull();
 });
+
+it('returns the external source url when the file has not been stored locally', function () {
+    $file = makeTestFileWithMedia(null);
+    $file->source_url = 'https://cdn.example.com/documents/example.pdf';
+
+    expect($file->getUrl())->toBe('https://cdn.example.com/documents/example.pdf')
+        ->and($file->getUrl('thumb'))->toBe('https://cdn.example.com/documents/example.pdf')
+        ->and($file->isExternal())->toBeTrue()
+        ->and($file->isStoredLocally())->toBeFalse();
+});

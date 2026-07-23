@@ -10,6 +10,7 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Infolists\Components\Entry;
@@ -48,6 +49,8 @@ use Slimani\MediaManager\Infolists\Components\RepeatableEntry as CustomRepeatabl
 use Slimani\MediaManager\MediaManagerPlugin;
 use Slimani\MediaManager\Models\File;
 use Slimani\MediaManager\Models\Folder;
+use Slimani\MediaManager\Services\RemoteMediaDownloader;
+use Slimani\MediaManager\Services\RemoteMediaImporter;
 
 /**
  * @property-read Collection $items
@@ -286,6 +289,7 @@ class MediaBrowser extends Component implements HasActions, HasForms
         return [
             $this->createFolderAction(),
             $this->uploadAction(),
+            $this->importUrlsAction(),
             $this->bulkMoveAction(),
             $this->bulkDeleteAction(),
         ];
@@ -370,6 +374,7 @@ class MediaBrowser extends Component implements HasActions, HasForms
                             Flex::make([
                                 $this->createFolderAction(),
                                 $this->uploadAction(),
+                                $this->importUrlsAction(),
                                 $this->clearSelectionAction()
                                     ->visible(fn () => count($this->selectedItems) > 1),
                             ])->extraAttributes([
@@ -508,6 +513,7 @@ class MediaBrowser extends Component implements HasActions, HasForms
                                     ->footer([
                                         $this->createFolderAction(),
                                         $this->uploadAction(),
+                                        $this->importUrlsAction(),
                                     ])
                                     ->visible(fn () => $this->getItemsProperty()->isEmpty()),
 
@@ -1143,7 +1149,9 @@ class MediaBrowser extends Component implements HasActions, HasForms
             Flex::make([
                 TextEntry::make('sel_size')
                     ->label(__('media-manager::media-manager.details.size'))
-                    ->state(Number::fileSize($file->size ?? 0))
+                    ->state($file->isExternal()
+                        ? __('media-manager::media-manager.messages.remote_file')
+                        : Number::fileSize($file->size ?? 0))
                     ->badge(),
                 TextEntry::make('sel_type')
                     ->label(__('media-manager::media-manager.details.type'))
@@ -1196,6 +1204,13 @@ class MediaBrowser extends Component implements HasActions, HasForms
                         ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                         ->iconButton()
                         ->url($file->getUrl(), true),
+                    Action::make('store_locally')
+                        ->label(__('media-manager::media-manager.actions.store_locally'))
+                        ->icon('heroicon-o-cloud-arrow-down')
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->visible($file->isExternal())
+                        ->action(fn () => $this->storeFileLocally($file->id)),
                 ]),
 
             TextEntry::make('sel_created_at')
@@ -1700,6 +1715,96 @@ class MediaBrowser extends Component implements HasActions, HasForms
                 $this->dispatch('media-uploaded');
                 $this->clearCachedSchemas();
             });
+    }
+
+    public function importUrlsAction(): Action
+    {
+        return Action::make('importUrls')
+            ->label(__('media-manager::media-manager.actions.import_urls'))
+            ->icon('heroicon-o-link')
+            ->schema([
+                Textarea::make('urls')
+                    ->label(__('media-manager::media-manager.fields.urls'))
+                    ->helperText(__('media-manager::media-manager.messages.urls_help'))
+                    ->rows(10)
+                    ->required(),
+                TagsInput::make('tags')
+                    ->label(__('media-manager::media-manager.fields.tags'))
+                    ->suggestions($this->getTagModel()::pluck('name')->toArray()),
+                TextInput::make('caption')
+                    ->label(__('media-manager::media-manager.fields.caption')),
+                TextInput::make('alt_text')
+                    ->label(__('media-manager::media-manager.fields.alt_text')),
+            ])
+            ->action(function (array $data): void {
+                /** @var MediaManagerPlugin $plugin */
+                $plugin = filament('media-manager');
+                $urls = collect(preg_split('/\R/u', $data['urls']) ?: [])
+                    ->map(fn (string $url) => trim($url))
+                    ->filter()
+                    ->unique()
+                    ->values();
+
+                if ($urls->count() > $plugin->getMaxUrlImports()) {
+                    Notification::make()
+                        ->title(__('media-manager::media-manager.messages.too_many_urls', [
+                            'limit' => $plugin->getMaxUrlImports(),
+                        ]))
+                        ->danger()
+                        ->send();
+
+                    return;
+                }
+
+                $result = app(RemoteMediaImporter::class)->import(
+                    urls: $urls->all(),
+                    folderId: $this->currentFolderId,
+                    userId: auth()->id(),
+                    tags: $data['tags'] ?? [],
+                    caption: $data['caption'] ?? null,
+                    altText: $data['alt_text'] ?? null,
+                );
+
+                Notification::make()
+                    ->title(__('media-manager::media-manager.messages.urls_imported', $result))
+                    ->color($result['failed'] > 0 ? 'warning' : 'success')
+                    ->send();
+
+                $this->dispatch('media-uploaded');
+                $this->clearCachedSchemas();
+            });
+    }
+
+    public function storeFileLocally(int $fileId): void
+    {
+        $file = $this->getFileModel()::find($fileId);
+
+        if (! $file || ! $file->isExternal()) {
+            return;
+        }
+
+        try {
+            app(RemoteMediaDownloader::class)->store($file);
+
+            Notification::make()
+                ->title(__('media-manager::media-manager.messages.file_stored_locally'))
+                ->success()
+                ->send();
+        } catch (\Throwable $exception) {
+            Log::warning('Remote media download failed.', [
+                'media_file_id' => $fileId,
+                'message' => $exception->getMessage(),
+            ]);
+
+            Notification::make()
+                ->title(__('media-manager::media-manager.messages.remote_download_failed'))
+                ->body($exception->getMessage())
+                ->danger()
+                ->send();
+        }
+
+        $this->clearCachedSchemas();
+        $this->dispatch('media-updated');
     }
 
     public function selectSelectedItems(): void

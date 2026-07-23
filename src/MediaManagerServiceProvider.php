@@ -53,6 +53,12 @@ class MediaManagerServiceProvider extends PackageServiceProvider
             ),
         ], 'media-manager-tenancy-migration');
 
+        $this->publishes([
+            __DIR__.'/../database/migrations/add_external_sources_to_media_files.php.stub' => database_path(
+                'migrations/'.date('Y_m_d_His').'_add_external_sources_to_media_files.php'
+            ),
+        ], 'media-manager-external-sources-migration');
+
         Livewire::component('media-browser', MediaBrowser::class);
 
         $selectTreePath = dirname((new \ReflectionClass(SelectTree::class))->getFileName(), 2);

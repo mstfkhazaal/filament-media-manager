@@ -133,7 +133,11 @@
                      {{ trans_choice('media-manager::media-manager.common.item_count', $item->children_count + $item->files_count, ['count' => $item->children_count + $item->files_count]) }}
                     </span>
                 @else
-                    <span>{{ Number::fileSize($item->size ?? 0) }}</span>
+                    <span>
+                        {{ $item->isExternal()
+                            ? __('media-manager::media-manager.messages.remote_file')
+                            : Number::fileSize($item->size ?? 0) }}
+                    </span>
                     <span class="uppercase tracking-wider opacity-60">{{ $item->extension }}</span>
                 @endif
             </div>

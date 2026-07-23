@@ -24,6 +24,8 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property string $name
  * @property string|null $caption
  * @property string|null $alt_text
+ * @property string|null $source_url
+ * @property string|null $source_url_hash
  * @property int $size
  * @property string $extension
  * @property string $mime_type
@@ -73,6 +75,8 @@ class File extends Model implements HasMedia
         'name',
         'caption',
         'alt_text',
+        'source_url',
+        'source_url_hash',
         'size',
         'extension',
         'mime_type',
@@ -151,7 +155,7 @@ class File extends Model implements HasMedia
         $media = $this->getFirstMedia($collection ?? 'default') ?? $this->getFirstMedia();
 
         if (! $media) {
-            return null;
+            return $this->source_url;
         }
 
         // Originals live on the media disk, while named conversions may live on a dedicated conversions disk.
@@ -166,6 +170,16 @@ class File extends Model implements HasMedia
             // Some drivers cannot generate temporary URLs, so fall back to the normal URL generator.
             return $media->getUrl($conversion);
         }
+    }
+
+    public function isExternal(): bool
+    {
+        return filled($this->source_url) && ! $this->hasMedia('default');
+    }
+
+    public function isStoredLocally(): bool
+    {
+        return $this->hasMedia('default');
     }
 
     protected function diskIsPublic(Media $media, string $conversion = ''): bool
