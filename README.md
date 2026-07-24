@@ -315,10 +315,15 @@ php artisan vendor:publish --tag="media-manager-external-sources-migration"
 php artisan migrate
 ```
 
-You may customize the import and download limits in the Panel Provider:
+URL importing is disabled by default. Enable it, optionally allowing multiple URLs in one action,
+and customize the import and download limits in the Panel Provider:
 
 ```php
 MediaManagerPlugin::make()
+    ->supportUrlImport(
+        enable: true,
+        multiple: true,
+    )
     ->maxUrlImports(100)
     ->maxRemoteFileSizeInMb(100)
     ->allowedRemoteMimeTypes([

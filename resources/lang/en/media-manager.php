@@ -104,6 +104,8 @@ return [
         'upload_name_help' => 'Optional. If empty, the original file name will be used as the title.',
         'alt_text_help' => 'Used for the image alt attribute and SEO.',
         'urls_help' => 'Enter one public HTTP or HTTPS file URL per line. Files are referenced remotely and are not downloaded.',
+        'url_help' => 'Enter one public HTTP or HTTPS file URL. The file is referenced remotely and is not downloaded.',
+        'only_one_url' => 'Only one URL may be imported at a time.',
         'too_many_urls' => 'You may import up to :limit URLs at once.',
         'urls_imported' => 'Imported: :imported, skipped: :skipped, failed: :failed.',
         'remote_file' => 'Remote',

@@ -39,6 +39,10 @@ class MediaManagerPlugin implements Plugin
 
     protected ?Closure $tenantResolver = null;
 
+    protected bool|Closure $supportsUrlImport = false;
+
+    protected bool|Closure $multipleUrlImports = false;
+
     protected int|Closure $maxUrlImports = 100;
 
     protected int|Closure $maxRemoteFileSizeInMb = 100;
@@ -217,6 +221,27 @@ class MediaManagerPlugin implements Plugin
         }
 
         throw new InvalidArgumentException('The media tenant resolver must return a model, backed enum, string, integer, or null.');
+    }
+
+    public function supportUrlImport(
+        bool|Closure $enable = true,
+        bool|Closure $multiple = false,
+    ): static {
+        $this->supportsUrlImport = $enable;
+        $this->multipleUrlImports = $multiple;
+
+        return $this;
+    }
+
+    public function supportsUrlImport(): bool
+    {
+        return (bool) $this->evaluate($this->supportsUrlImport);
+    }
+
+    public function allowsMultipleUrlImports(): bool
+    {
+        return $this->supportsUrlImport()
+            && (bool) $this->evaluate($this->multipleUrlImports);
     }
 
     public function maxUrlImports(int|Closure $limit): static

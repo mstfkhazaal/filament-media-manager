@@ -80,6 +80,8 @@ it('can upload file', function () {
 });
 
 it('can import multiple external URLs without storing files', function () {
+    filament('media-manager')->supportUrlImport(enable: true, multiple: true);
+
     app()->instance(RemoteUrlGuard::class, new class extends RemoteUrlGuard
     {
         public function assertSafe(string $url, bool $resolveDns = false): void

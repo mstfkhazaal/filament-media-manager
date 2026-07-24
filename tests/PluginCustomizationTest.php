@@ -92,6 +92,18 @@ it('can configure external URL import limits', function () {
         ->and($plugin->getAllowedRemoteMimeTypes())->toBe(['image/png', 'application/pdf']);
 });
 
+it('keeps URL importing disabled unless explicitly enabled', function () {
+    $plugin = MediaManagerPlugin::make();
+
+    expect($plugin->supportsUrlImport())->toBeFalse()
+        ->and($plugin->allowsMultipleUrlImports())->toBeFalse();
+
+    $plugin->supportUrlImport(enable: true, multiple: true);
+
+    expect($plugin->supportsUrlImport())->toBeTrue()
+        ->and($plugin->allowsMultipleUrlImports())->toBeTrue();
+});
+
 it('can configure tenant awareness', function () {
     $plugin = MediaManagerPlugin::make()
         ->tenantAware(

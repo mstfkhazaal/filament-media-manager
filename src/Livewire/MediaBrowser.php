@@ -286,13 +286,18 @@ class MediaBrowser extends Component implements HasActions, HasForms
 
     public function getActions(): array
     {
-        return [
+        $actions = [
             $this->createFolderAction(),
             $this->uploadAction(),
-            $this->importUrlsAction(),
             $this->bulkMoveAction(),
             $this->bulkDeleteAction(),
         ];
+
+        if ($this->supportsUrlImport()) {
+            array_splice($actions, 2, 0, [$this->importUrlsAction()]);
+        }
+
+        return $actions;
     }
 
     public function toggleDetailsAction(): Action
@@ -374,7 +379,8 @@ class MediaBrowser extends Component implements HasActions, HasForms
                             Flex::make([
                                 $this->createFolderAction(),
                                 $this->uploadAction(),
-                                $this->importUrlsAction(),
+                                $this->importUrlsAction()
+                                    ->visible(fn (): bool => $this->supportsUrlImport()),
                                 $this->clearSelectionAction()
                                     ->visible(fn () => count($this->selectedItems) > 1),
                             ])->extraAttributes([
@@ -513,7 +519,8 @@ class MediaBrowser extends Component implements HasActions, HasForms
                                     ->footer([
                                         $this->createFolderAction(),
                                         $this->uploadAction(),
-                                        $this->importUrlsAction(),
+                                        $this->importUrlsAction()
+                                            ->visible(fn (): bool => $this->supportsUrlImport()),
                                     ])
                                     ->visible(fn () => $this->getItemsProperty()->isEmpty()),
 
@@ -1722,28 +1729,56 @@ class MediaBrowser extends Component implements HasActions, HasForms
         return Action::make('importUrls')
             ->label(__('media-manager::media-manager.actions.import_urls'))
             ->icon('heroicon-o-link')
-            ->schema([
-                Textarea::make('urls')
-                    ->label(__('media-manager::media-manager.fields.urls'))
-                    ->helperText(__('media-manager::media-manager.messages.urls_help'))
-                    ->rows(10)
-                    ->required(),
-                TagsInput::make('tags')
-                    ->label(__('media-manager::media-manager.fields.tags'))
-                    ->suggestions($this->getTagModel()::pluck('name')->toArray()),
-                TextInput::make('caption')
-                    ->label(__('media-manager::media-manager.fields.caption')),
-                TextInput::make('alt_text')
-                    ->label(__('media-manager::media-manager.fields.alt_text')),
-            ])
+            ->visible(fn (): bool => $this->supportsUrlImport())
+            ->schema(function (): array {
+                /** @var MediaManagerPlugin $plugin */
+                $plugin = filament('media-manager');
+
+                $urlField = $plugin->allowsMultipleUrlImports()
+                    ? Textarea::make('urls')
+                        ->label(__('media-manager::media-manager.fields.urls'))
+                        ->helperText(__('media-manager::media-manager.messages.urls_help'))
+                        ->rows(10)
+                        ->required()
+                    : TextInput::make('urls')
+                        ->label(__('media-manager::media-manager.fields.urls'))
+                        ->helperText(__('media-manager::media-manager.messages.url_help'))
+                        ->url()
+                        ->required();
+
+                return [
+                    $urlField,
+                    TagsInput::make('tags')
+                        ->label(__('media-manager::media-manager.fields.tags'))
+                        ->suggestions($this->getTagModel()::pluck('name')->toArray()),
+                    TextInput::make('caption')
+                        ->label(__('media-manager::media-manager.fields.caption')),
+                    TextInput::make('alt_text')
+                        ->label(__('media-manager::media-manager.fields.alt_text')),
+                ];
+            })
             ->action(function (array $data): void {
                 /** @var MediaManagerPlugin $plugin */
                 $plugin = filament('media-manager');
+
+                if (! $plugin->supportsUrlImport()) {
+                    return;
+                }
+
                 $urls = collect(preg_split('/\R/u', $data['urls']) ?: [])
                     ->map(fn (string $url) => trim($url))
                     ->filter()
                     ->unique()
                     ->values();
+
+                if (! $plugin->allowsMultipleUrlImports() && $urls->count() > 1) {
+                    Notification::make()
+                        ->title(__('media-manager::media-manager.messages.only_one_url'))
+                        ->danger()
+                        ->send();
+
+                    return;
+                }
 
                 if ($urls->count() > $plugin->getMaxUrlImports()) {
                     Notification::make()
@@ -1773,6 +1808,14 @@ class MediaBrowser extends Component implements HasActions, HasForms
                 $this->dispatch('media-uploaded');
                 $this->clearCachedSchemas();
             });
+    }
+
+    protected function supportsUrlImport(): bool
+    {
+        /** @var MediaManagerPlugin $plugin */
+        $plugin = filament('media-manager');
+
+        return $plugin->supportsUrlImport();
     }
 
     public function storeFileLocally(int $fileId): void
