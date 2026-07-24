@@ -21,6 +21,8 @@ class MediaManagerServiceProvider extends PackageServiceProvider
     {
         $migrations = [
             'create_media_manager_tables',
+            'add_tenant_to_media_manager_tables',
+            'add_external_sources_to_media_files'
         ];
 
         // Filter out migrations that have already been published
