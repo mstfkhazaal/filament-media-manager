@@ -21,6 +21,8 @@ class MediaManagerServiceProvider extends PackageServiceProvider
     {
         $migrations = [
             'create_media_manager_tables',
+            'add_tenant_to_media_manager_tables',
+            'add_external_sources_to_media_files'
         ];
 
         // Filter out migrations that have already been published
@@ -52,6 +54,12 @@ class MediaManagerServiceProvider extends PackageServiceProvider
                 'migrations/'.date('Y_m_d_His').'_add_tenant_to_media_manager_tables.php'
             ),
         ], 'media-manager-tenancy-migration');
+
+        $this->publishes([
+            __DIR__.'/../database/migrations/add_external_sources_to_media_files.php.stub' => database_path(
+                'migrations/'.date('Y_m_d_His').'_add_external_sources_to_media_files.php'
+            ),
+        ], 'media-manager-external-sources-migration');
 
         Livewire::component('media-browser', MediaBrowser::class);
 

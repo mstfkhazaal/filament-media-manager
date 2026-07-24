@@ -36,6 +36,8 @@ return [
         'force_regeneration' => 'Force Regeneration',
         'edit' => 'Edit',
         'replace_file' => 'Replace file',
+        'import_urls' => 'Import URLs',
+        'store_locally' => 'Store locally',
     ],
     'fields' => [
         'search_files' => 'Search files...',
@@ -53,6 +55,7 @@ return [
         'min_size_mb' => 'Min Size (MB)',
         'max_size_mb' => 'Max Size (MB)',
         'specific_conversions' => 'Specific Conversions',
+        'urls' => 'File URLs',
     ],
 
     'sort' => [
@@ -100,6 +103,14 @@ return [
         'no_alt_text' => 'No alt text',
         'upload_name_help' => 'Optional. If empty, the original file name will be used as the title.',
         'alt_text_help' => 'Used for the image alt attribute and SEO.',
+        'urls_help' => 'Enter one public HTTP or HTTPS file URL per line. Files are referenced remotely and are not downloaded.',
+        'url_help' => 'Enter one public HTTP or HTTPS file URL. The file is referenced remotely and is not downloaded.',
+        'only_one_url' => 'Only one URL may be imported at a time.',
+        'too_many_urls' => 'You may import up to :limit URLs at once.',
+        'urls_imported' => 'Imported: :imported, skipped: :skipped, failed: :failed.',
+        'remote_file' => 'Remote',
+        'file_stored_locally' => 'The remote file was stored locally.',
+        'remote_download_failed' => 'The remote file could not be stored.',
     ],
 
     'details' => [

@@ -8,6 +8,7 @@ use Livewire\Livewire;
 use Slimani\MediaManager\Livewire\MediaBrowser;
 use Slimani\MediaManager\Models\File;
 use Slimani\MediaManager\Models\Folder;
+use Slimani\MediaManager\Services\RemoteUrlGuard;
 use Slimani\MediaManager\Tests\Models\User;
 
 uses(TestCase::class);
@@ -76,6 +77,30 @@ it('can upload file', function () {
     $fileRecord = File::where('caption', 'Test Caption')->first();
     expect($fileRecord)->not->toBeNull('File record not found in database.');
     expect($fileRecord->name)->not->toBeEmpty('File name is empty.');
+});
+
+it('can import multiple external URLs without storing files', function () {
+    filament('media-manager')->supportUrlImport(enable: true, multiple: true);
+
+    app()->instance(RemoteUrlGuard::class, new class extends RemoteUrlGuard
+    {
+        public function assertSafe(string $url, bool $resolveDns = false): void
+        {
+            parent::assertSafe($url);
+        }
+    });
+
+    Livewire::test(MediaBrowser::class)
+        ->callAction('importUrls', [
+            'urls' => implode(PHP_EOL, [
+                'https://cdn.example.com/images/photo.jpg',
+                'https://cdn.example.com/documents/guide.pdf',
+            ]),
+        ])
+        ->assertDispatched('media-uploaded');
+
+    expect(File::query()->count())->toBe(2)
+        ->and(File::query()->whereNotNull('source_url')->count())->toBe(2);
 });
 
 it('can select file in picker mode', function () {
